@@ -1,0 +1,107 @@
+/* Covers whatever page loaded underneath until it times out. */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 20px 40px;
+  background: #fff;
+}
+
+.splash__pattern {
+  top: 38px;
+  right: -24px;
+}
+
+.splash__brand {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 120px;
+}
+
+.splash__mark {
+  width: 175px;
+  height: 175px;
+  border-radius: 30px;
+  background: var(--af-blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.splash__wordmark {
+  margin-top: 12px;
+  font-size: 48px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: #000;
+}
+
+.splash__tagline {
+  margin-top: 6px;
+  font-size: 14px;
+  color: #5b6573;
+  text-align: center;
+}
+
+.splash__credit {
+  position: relative;
+  margin-top: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.splash__credit-logo {
+  width: 100px;
+  height: 73px;
+  object-fit: cover;
+}
+
+.splash__credit-text {
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  color: transparent;
+  background-image: var(--credit-fill);
+  background-size: cover;
+  background-position: center;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* Desktop – Splash frame */
+@media (min-width: 768px) {
+  .splash {
+    padding-bottom: 55px;
+  }
+
+  .splash__pattern {
+    --pattern-size: clamp(240px, 29vw, 433px);
+    --pattern-gap: 12px;
+    top: -77px;
+    right: 0;
+  }
+
+  .splash__brand {
+    padding-top: 80px;
+  }
+
+  .splash__credit-logo {
+    width: 127px;
+    height: 93px;
+  }
+
+  .splash__credit-text {
+    font-size: 14px;
+    background-image: var(--credit-fill-desktop);
+  }
+}
