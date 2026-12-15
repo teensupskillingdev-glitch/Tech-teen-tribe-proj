@@ -1,7 +1,9 @@
-// The named API functions from the Alumni Fund API reference. Screens import
-// only from here and never talk to Supabase directly. Each function returns
-// mock data until its feature is listed in VITE_LIVE_FEATURES (or
-// VITE_USE_MOCKS is not "true"), so no screen changes when a feature goes live.
+// web/: the public, contribution, auth and school functions from the Alumni
+// Fund API reference (the admin functions live in admin/). Screens import only
+// from here and never read Supabase tables. Each function returns mock data
+// until its feature is listed in VITE_LIVE_FEATURES (or VITE_USE_MOCKS is not
+// "true"), so no screen changes when a feature goes live.
+import { supabase } from '../lib/supabase'
 import { request, toQuery, type ApiResult } from './client'
 import * as mocks from './mocks'
 import type {
@@ -17,7 +19,7 @@ import type {
 export type * from './types'
 export type { ApiError, ApiResult } from './client'
 
-type Feature = 'public' | 'contributions' | 'auth' | 'schools' | 'admin'
+type Feature = 'public' | 'contributions' | 'auth' | 'schools'
 
 const useMocks = import.meta.env.VITE_USE_MOCKS === 'true'
 const live = (import.meta.env.VITE_LIVE_FEATURES ?? '').split(',').map((f: string) => f.trim())
@@ -33,6 +35,13 @@ export const fetchCurrentUser = (): Promise<ApiResult<CurrentUser>> =>
     ? request<CurrentUser>('GET', '/me')
     : // Nobody can sign in until the login screens exist, so the mock is signed out.
       Promise.resolve({ data: null, error: { message: 'Sign in required', status: 401 } })
+
+/** "Sign out": ends the Supabase session in this browser (no Express route). */
+export async function logout(): Promise<ApiResult<null>> {
+  if (!supabase) return { data: null, error: null }
+  const { error } = await supabase.auth.signOut()
+  return error ? { data: null, error: { message: error.message, cause: error } } : { data: null, error: null }
+}
 
 // Home and Discover (public)
 

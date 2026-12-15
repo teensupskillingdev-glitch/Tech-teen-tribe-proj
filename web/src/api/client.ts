@@ -1,19 +1,14 @@
-// Fetch wrapper for the Express API (/api/v1). Every call resolves to
-// { data, error }, the same shape supabase-js uses, so screens handle errors one way.
+// Fetch wrapper for the Express API (/api/v1). Adds the signed-in user's
+// Supabase token to every request and resolves to { data, error }, the same
+// shape supabase-js uses, so screens handle errors one way.
+//
+// Identical in web/ and admin/: change both copies together.
+import { supabase } from '../lib/supabase'
 
-const BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? ''
+const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? ''
 
 export type ApiError = { message: string; status?: number; cause?: unknown }
 export type ApiResult<T> = { data: T; error: null } | { data: null; error: ApiError }
-
-// Public screens need no token. When Supabase Auth is added (src/lib/supabase),
-// register a getter that returns session.access_token so school and admin
-// routes carry the signed-in user's token.
-let getAccessToken: () => Promise<string | null> = async () => null
-
-export function setAccessTokenGetter(getter: () => Promise<string | null>) {
-  getAccessToken = getter
-}
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
@@ -24,8 +19,10 @@ export async function request<T>(
   { isForm = false }: { isForm?: boolean } = {},
 ): Promise<ApiResult<T>> {
   const headers: Record<string, string> = {}
-  const token = await getAccessToken()
-  if (token) headers.Authorization = `Bearer ${token}`
+  if (supabase) {
+    const { data: { session } } = await supabase.auth.getSession()
+    if (session) headers.Authorization = `Bearer ${session.access_token}`
+  }
   if (body && !isForm) headers['Content-Type'] = 'application/json'
 
   try {

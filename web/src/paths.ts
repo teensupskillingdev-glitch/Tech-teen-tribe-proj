@@ -12,9 +12,6 @@ export const paths = {
   schoolLogin: '/schools/login',
   schoolDashboard: '/school',
 
-  adminLogin: '/admin/login',
-  adminOverview: '/admin',
-
   trust: '/trust-and-safety',
   about: '/about',
   help: '/help',
