@@ -613,10 +613,6 @@
 
 /* Desktop frames */
 @media (min-width: 768px) {
-  .home-header {
-    position: static;
-  }
-
   .home-header__inner {
     max-width: none;
     min-height: 133px;
