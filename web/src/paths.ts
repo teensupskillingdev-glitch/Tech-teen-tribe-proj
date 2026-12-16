@@ -6,7 +6,10 @@ export const paths = {
   projects: '/projects',
   /** Shared project links, e.g. alumnifund.app/p/makoko-primary */
   project: (slug: string) => `/p/${encodeURIComponent(slug)}`,
-  contribute: (slug: string) => `/p/${encodeURIComponent(slug)}/contribute`,
+  /** `amount` pre-fills the pledge, e.g. "Fund Entire Project". */
+  contribute: (slug: string, amount?: number) =>
+    `/p/${encodeURIComponent(slug)}/contribute${amount ? `?amount=${amount}` : ''}`,
+  share: (slug: string) => `/p/${encodeURIComponent(slug)}/share`,
 
   schoolRegister: '/schools/register',
   schoolLogin: '/schools/login',

@@ -5,6 +5,7 @@ import { RequireSchool } from './components/RequireSchool'
 import { ScrollToTop } from './components/ScrollToTop'
 import { Splash } from './screens/Splash'
 import { Home } from './screens/Home'
+import { ProjectDetails } from './screens/ProjectDetails'
 import { NotFound, Placeholder } from './screens/Placeholder'
 
 function App() {
@@ -20,8 +21,9 @@ function App() {
         {/* Alumni and supporters: no sign-in */}
         <Route index element={<Home />} />
         <Route path={paths.projects} element={<Placeholder title="All projects" />} />
-        <Route path="/p/:slug" element={<Placeholder title="Project details" />} />
+        <Route path="/p/:slug" element={<ProjectDetails />} />
         <Route path="/p/:slug/contribute" element={<Placeholder title="Contribute" />} />
+        <Route path="/p/:slug/share" element={<Placeholder title="Share project" />} />
 
         {/* Schools */}
         <Route path={paths.schoolRegister} element={<Placeholder title="Register as School" />} />

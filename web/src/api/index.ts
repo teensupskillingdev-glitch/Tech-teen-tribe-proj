@@ -7,8 +7,12 @@ import { supabase } from '../lib/supabase'
 import { request, toQuery, type ApiResult } from './client'
 import * as mocks from './mocks'
 import type {
+  BudgetItem,
   CurrentUser,
   PlatformStats,
+  ProjectDetail,
+  ProjectUpdate,
+  Supporter,
   ProjectCategory,
   ProjectSearchFilters,
   ProjectSearchResult,
@@ -77,3 +81,37 @@ export const fetchProjectCategories = () =>
   isLive('public')
     ? request<ProjectCategory[]>('GET', '/public/categories')
     : mock(mocks.categories)
+
+// Project details (public)
+
+const notFound = <T>(): Promise<ApiResult<T>> =>
+  new Promise((resolve) =>
+    setTimeout(() => resolve({ data: null, error: { message: 'Project not found', status: 404 } }), 300),
+  )
+const mockOr404 = <T>(data: T | undefined) => (data === undefined ? notFound<T>() : mock(data))
+
+export const fetchProjectById = (projectId: string) =>
+  isLive('public')
+    ? request<ProjectDetail>('GET', `/public/projects/${encodeURIComponent(projectId)}`)
+    : mockOr404(mocks.projectById(projectId))
+
+/** Shared links (/p/:slug) open the project by slug. */
+export const fetchProjectBySlug = (slug: string) =>
+  isLive('public')
+    ? request<ProjectDetail>('GET', `/public/projects/slug/${encodeURIComponent(slug)}`)
+    : mockOr404(mocks.projectBySlug(slug))
+
+export const fetchProjectBudgetItems = (projectId: string) =>
+  isLive('public')
+    ? request<BudgetItem[]>('GET', `/public/projects/${encodeURIComponent(projectId)}/budget-items`)
+    : mockOr404(mocks.budgetItems(projectId))
+
+export const fetchProjectUpdates = (projectId: string) =>
+  isLive('public')
+    ? request<ProjectUpdate[]>('GET', `/public/projects/${encodeURIComponent(projectId)}/updates`)
+    : mockOr404(mocks.projectUpdates(projectId))
+
+export const fetchProjectSupporters = (projectId: string) =>
+  isLive('public')
+    ? request<Supporter[]>('GET', `/public/projects/${encodeURIComponent(projectId)}/supporters`)
+    : mockOr404(mocks.supporters(projectId))
