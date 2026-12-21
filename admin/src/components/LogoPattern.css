@@ -1,0 +1,56 @@
+.logo-pattern {
+  --pattern-size: 120px;
+  --pattern-gap: 9px;
+  position: absolute;
+  /* the rotated square's bounding box */
+  width: calc(var(--pattern-size) * 1.41421);
+  height: calc(var(--pattern-size) * 1.41421);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.logo-pattern__tiles {
+  width: var(--pattern-size);
+  height: var(--pattern-size);
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: var(--pattern-gap);
+  opacity: 0.14;
+  transform: rotate(45deg);
+}
+
+.logo-pattern__tile {
+  border-radius: 8px;
+  background: var(--af-green);
+}
+
+.logo-pattern__tile--a {
+  grid-column: 1 / span 2;
+  grid-row: 1;
+  background: var(--af-sky);
+}
+
+.logo-pattern__tile--b {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+}
+
+.logo-pattern__tile--c {
+  grid-column: 1;
+  grid-row: 2 / span 2;
+}
+
+.logo-pattern__tile--d {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.logo-pattern__tile--e {
+  grid-column: 2 / span 2;
+  grid-row: 3;
+  background: var(--af-sky);
+}

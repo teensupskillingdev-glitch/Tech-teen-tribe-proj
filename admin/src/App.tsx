@@ -1,24 +1,37 @@
 import { Route, Routes } from 'react-router'
 import { paths } from './paths'
 import { RequireAdmin } from './components/RequireAdmin'
-import { NotFound, Placeholder } from './screens/Placeholder'
+import { NotFound } from './screens/Placeholder'
+import { Login } from './screens/Login'
+import { Overview } from './screens/Overview'
+import { Schools } from './screens/Schools'
+import { VerifySchool } from './screens/VerifySchool'
+import { Projects } from './screens/Projects'
+import { ReviewProject } from './screens/ReviewProject'
+import { Transactions } from './screens/Transactions'
+import { Notes } from './screens/Notes'
+import { NewNote } from './screens/NewNote'
+import { Settings, SupportPage } from './screens/Settings'
 
 function App() {
   return (
     <Routes>
-      <Route path={paths.login} element={<Placeholder title="Admin sign in" />} />
+      <Route path={paths.login} element={<Login />} />
 
       {/* Every other screen needs a signed-in admin */}
       <Route element={<RequireAdmin />}>
-        <Route index element={<Placeholder title="Overview" />} />
-        <Route path={paths.schools} element={<Placeholder title="School verification" />} />
-        <Route path="/schools/:schoolId" element={<Placeholder title="Verify school" />} />
-        <Route path={paths.projects} element={<Placeholder title="Project moderation" />} />
-        <Route path="/projects/:projectId" element={<Placeholder title="Review project" />} />
-        <Route path={paths.transactions} element={<Placeholder title="Transactions" />} />
-        <Route path="/transactions/:contributionId" element={<Placeholder title="Transaction" />} />
-        <Route path={paths.notes} element={<Placeholder title="Notes and follow-ups" />} />
-        <Route path={paths.settings} element={<Placeholder title="Settings" />} />
+        <Route index element={<Overview />} />
+        <Route path={paths.schools} element={<Schools />} />
+        <Route path="/schools/:schoolId" element={<VerifySchool />} />
+        <Route path={paths.projects} element={<Projects />} />
+        <Route path="/projects/:projectId" element={<ReviewProject />} />
+        <Route path={paths.transactions} element={<Transactions />} />
+        <Route path="/transactions/:contributionId" element={<Transactions />} />
+        <Route path={paths.notes} element={<Notes />} />
+        <Route path={paths.newNote} element={<NewNote />} />
+        <Route path={paths.settings} element={<Settings />} />
+        <Route path={paths.help} element={<SupportPage kind="help" />} />
+        <Route path={paths.terms} element={<SupportPage kind="terms" />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

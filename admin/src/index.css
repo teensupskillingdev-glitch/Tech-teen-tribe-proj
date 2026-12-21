@@ -2,12 +2,16 @@
   /* Alumni Fund design tokens (from Figma), same values as web/ */
   --af-blue: #1a73b8;
   --af-blue-dark: #125a93;
+  --af-sky: #1a8cd0;
   --af-green: #3fa745;
+  --af-green-text: #2e7d3a;
   --af-ink: #0f1b2d;
   --af-ink-2: #1f2933;
   --af-muted: #5c6873;
+  --af-muted-2: #4b5563;
   --af-tint: #eaf4fb;
   --af-line: #d5e6f2;
+  --af-line-grey: #e0e0e0;
 
   font-family: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
   color: var(--af-ink);
@@ -36,8 +40,14 @@ p {
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
+}
+
+a {
+  color: inherit;
 }
 
 #root {
@@ -87,4 +97,35 @@ input {
 .placeholder a {
   font-size: 15px;
   color: var(--af-blue);
+}
+
+/* A Markdown pitch (lib/markdown.tsx): paragraphs, lists and links. */
+.md > * + * {
+  margin-top: 10px;
+}
+
+.md ul,
+.md ol {
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.md ul {
+  list-style: disc;
+}
+
+.md ol {
+  list-style: decimal;
+}
+
+.md strong {
+  font-weight: 700;
+}
+
+.md a {
+  color: var(--af-blue);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
 }

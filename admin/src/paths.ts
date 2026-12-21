@@ -11,5 +11,8 @@ export const paths = {
   transactions: '/transactions',
   transaction: (contributionId: string) => `/transactions/${encodeURIComponent(contributionId)}`,
   notes: '/notes',
+  newNote: '/notes/new',
   settings: '/settings',
+  help: '/settings/help',
+  terms: '/settings/terms',
 } as const

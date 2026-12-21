@@ -2,34 +2,57 @@
 // the Alumni Fund API reference. Screens import only from here and never read
 // Supabase tables. Each function returns mock data until its feature is listed
 // in VITE_LIVE_FEATURES (or VITE_USE_MOCKS is not "true").
-//
-// The admin functions themselves (overview, school verification, project
-// moderation, transactions, notes) are added here as their screens are built.
 import { supabase } from '../lib/supabase'
-import { request, type ApiResult } from './client'
-import type { CurrentUser } from './types'
+import { request, toQuery, type ApiResult } from './client'
+import * as mocks from './mocks'
+import type {
+  AdminAttentionItems,
+  AdminNote,
+  AdminOverviewStats,
+  ContributionStatus,
+  CurrentUser,
+  ModerationListItem,
+  NewAdminNote,
+  NoteFilter,
+  NoteSubject,
+  ProjectForReview,
+  ProjectStatus,
+  ReviewChecks,
+  SchoolChangeRequest,
+  SchoolDocument,
+  SchoolForVerification,
+  SchoolListItem,
+  SchoolStatus,
+  TransactionDetail,
+  TransactionPage,
+} from './types'
 
 export type * from './types'
 export type { ApiError, ApiResult } from './client'
+export { PAGE_SIZE } from './mocks'
 
 type Feature = 'auth' | 'admin'
 
 const useMocks = import.meta.env.VITE_USE_MOCKS === 'true'
 const live = (import.meta.env.VITE_LIVE_FEATURES ?? '').split(',').map((f: string) => f.trim())
 const isLive = (feature: Feature) => !useMocks || live.includes(feature)
+const mock = <T>(fn: () => ApiResult<T>) => mocks.delayed(fn())
+const admin = <T>(liveCall: () => Promise<ApiResult<T>>, mockCall: () => ApiResult<T>) =>
+  isLive('admin') ? liveCall() : mock(mockCall)
 
 // Sign-in
 
 /** Who is signed in and their role. */
 export const fetchCurrentUser = (): Promise<ApiResult<CurrentUser>> =>
-  isLive('auth')
-    ? request<CurrentUser>('GET', '/me')
-    : // Nobody can sign in until the login screen exists, so the mock is signed out.
-      Promise.resolve({ data: null, error: { message: 'Sign in required', status: 401 } })
+  isLive('auth') ? request<CurrentUser>('GET', '/me') : mock(mocks.auth.currentUser)
 
 /** "Sign out" on Admin Settings: ends the Supabase session in this browser. */
 export async function logout(): Promise<ApiResult<null>> {
   sessionOnly.clear()
+  if (!isLive('auth')) {
+    mocks.auth.logout()
+    return { data: null, error: null }
+  }
   if (!supabase) return { data: null, error: null }
   const { error } = await supabase.auth.signOut()
   return error ? { data: null, error: { message: error.message, cause: error } } : { data: null, error: null }
@@ -46,6 +69,11 @@ export async function loginAdmin(
   password: string,
   keepSignedIn = false,
 ): Promise<ApiResult<{ user: CurrentUser }>> {
+  if (!isLive('auth')) {
+    const res = await mock(() => mocks.auth.login(email, password))
+    if (!res.error) markSession(keepSignedIn)
+    return res
+  }
   if (!supabase) {
     return { data: null, error: { message: 'Sign-in is not set up yet: add the Supabase keys to .env.local' } }
   }
@@ -62,9 +90,13 @@ export async function loginAdmin(
     return { data: null, error: { message: 'Wrong login details', status: 403 } }
   }
 
+  markSession(keepSignedIn)
+  return { data: { user }, error: null }
+}
+
+function markSession(keepSignedIn: boolean) {
   if (keepSignedIn) sessionOnly.clear()
   else sessionOnly.mark()
-  return { data: { user }, error: null }
 }
 
 // "Keep me signed in" unticked: supabase-js always keeps the session in
@@ -91,3 +123,190 @@ const sessionOnly = {
 export async function endSessionIfBrowserRestarted() {
   if (sessionOnly.browserRestarted()) await logout()
 }
+
+// Admin overview
+
+export const fetchAdminOverviewStats = () =>
+  admin(() => request<AdminOverviewStats>('GET', '/admin/stats'), mocks.overviewStats)
+
+export const fetchAdminAttentionItems = () =>
+  admin(() => request<AdminAttentionItems>('GET', '/admin/attention'), mocks.attentionItems)
+
+// School verification
+
+/** `status` empty = every school ("All"). */
+export const fetchSchoolsForVerification = (status: SchoolStatus | '') =>
+  admin(
+    () => request<SchoolListItem[]>('GET', `/admin/schools${toQuery({ status })}`),
+    () => mocks.schools.list(status),
+  )
+
+export const fetchSchoolForVerification = (schoolId: string) =>
+  admin(
+    () => request<SchoolForVerification>('GET', `/admin/schools/${encodeURIComponent(schoolId)}`),
+    () => mocks.schools.get(schoolId),
+  )
+
+/** "Open": a signed URL that expires in a few minutes. */
+export const fetchSchoolDocumentUrl = (documentId: string) =>
+  admin(
+    () => request<{ url: string; expiresAt: string }>('GET', `/admin/school-documents/${encodeURIComponent(documentId)}/url`),
+    () => mocks.schools.documentUrl(documentId),
+  )
+
+/** "Document is valid" tick. */
+export const markSchoolDocumentValid = (documentId: string, isValid: boolean) =>
+  admin(
+    () => request<SchoolDocument>('PATCH', `/admin/school-documents/${encodeURIComponent(documentId)}`, { isValid }),
+    () => mocks.schools.markDocumentValid(documentId, isValid),
+  )
+
+/** "Approve school"; emails the contact person. */
+export const approveSchool = (schoolId: string, note: string) =>
+  admin(
+    () => request<{ status: SchoolStatus }>('POST', `/admin/schools/${encodeURIComponent(schoolId)}/approve`, { note }),
+    () => mocks.schools.decide(schoolId, 'approved', note),
+  )
+
+export const requestSchoolChanges = (schoolId: string, note: string) =>
+  admin(
+    () => request<{ status: SchoolStatus }>('POST', `/admin/schools/${encodeURIComponent(schoolId)}/request-changes`, { note }),
+    () => mocks.schools.decide(schoolId, 'changes_requested', note),
+  )
+
+/** "Decline" with the reviewer note; emails the reason. */
+export const declineSchool = (schoolId: string, reason: string) =>
+  admin(
+    () => request<{ status: SchoolStatus }>('POST', `/admin/schools/${encodeURIComponent(schoolId)}/decline`, { reason }),
+    () => mocks.schools.decide(schoolId, 'declined', reason),
+  )
+
+/** School detail changes (name, address, contact) waiting for approval. */
+export const fetchSchoolChangeRequests = () =>
+  admin(() => request<SchoolChangeRequest[]>('GET', '/admin/school-change-requests'), mocks.schools.changeRequests)
+
+export const resolveSchoolChangeRequest = (requestId: string, decision: 'approve' | 'reject', note = '') =>
+  admin(
+    () =>
+      request<SchoolChangeRequest>('POST', `/admin/school-change-requests/${encodeURIComponent(requestId)}`, {
+        decision,
+        note,
+      }),
+    () => mocks.schools.resolveChangeRequest(requestId, decision, note),
+  )
+
+// Project moderation
+
+export const fetchProjectsForModeration = (status: ProjectStatus = 'pending_review') =>
+  admin(
+    () => request<ModerationListItem[]>('GET', `/admin/projects${toQuery({ status })}`),
+    () => mocks.projects.list(status),
+  )
+
+export const fetchProjectForReview = (projectId: string) =>
+  admin(
+    () => request<ProjectForReview>('GET', `/admin/projects/${encodeURIComponent(projectId)}`),
+    () => mocks.projects.get(projectId),
+  )
+
+/** Saves the ticks and the reviewer note. */
+export const saveProjectReviewChecklist = (projectId: string, checks: ReviewChecks, note: string) =>
+  admin(
+    () =>
+      request<ProjectForReview['checklist']>('PUT', `/admin/projects/${encodeURIComponent(projectId)}/review`, {
+        checks,
+        note,
+      }),
+    () => mocks.projects.saveChecklist(projectId, checks, note),
+  )
+
+/** "Approve & Publish": the project goes live. */
+export const approveAndPublishProject = (projectId: string, note: string) =>
+  admin(
+    () =>
+      request<{ status: ProjectStatus; publishedAt?: string }>('POST', `/admin/projects/${encodeURIComponent(projectId)}/approve`, {
+        note,
+      }),
+    () => mocks.projects.decide(projectId, 'active'),
+  )
+
+/** "Request Edits": back to the school with the note. */
+export const requestProjectEdits = (projectId: string, note: string) =>
+  admin(
+    () => request<{ status: ProjectStatus }>('POST', `/admin/projects/${encodeURIComponent(projectId)}/request-edits`, { note }),
+    () => mocks.projects.decide(projectId, 'changes_requested'),
+  )
+
+export const declineProject = (projectId: string, reason: string) =>
+  admin(
+    () => request<{ status: ProjectStatus }>('POST', `/admin/projects/${encodeURIComponent(projectId)}/decline`, { reason }),
+    () => mocks.projects.decide(projectId, 'declined'),
+  )
+
+// Transactions: pledges and receipts
+
+export const fetchTransactions = (filters: { status?: ContributionStatus | ''; page?: number }) =>
+  admin(
+    () => request<TransactionPage>('GET', `/admin/transactions${toQuery({ status: filters.status, page: filters.page })}`),
+    () => mocks.transactions.list(filters.status ?? '', filters.page ?? 1),
+  )
+
+export const fetchTransactionById = (contributionId: string) =>
+  admin(
+    () => request<TransactionDetail>('GET', `/admin/transactions/${encodeURIComponent(contributionId)}`),
+    () => mocks.transactions.get(contributionId),
+  )
+
+/** Sends the receipt to the school again if it was missed. */
+export const resendReceiptToSchool = (contributionId: string) =>
+  admin(
+    () => request<{ sentAt: string }>('POST', `/admin/transactions/${encodeURIComponent(contributionId)}/resend-receipt`),
+    () => mocks.transactions.resendReceipt(contributionId),
+  )
+
+/** Marks a pledge received on the school's behalf (logged in audit_log). */
+export const adminMarkContributionAsReceived = (contributionId: string, details: { receivedAt: string; note: string }) =>
+  admin(
+    () =>
+      request<{ status: 'received'; receivedAt: string; markedBy: string }>(
+        'POST',
+        `/admin/transactions/${encodeURIComponent(contributionId)}/mark-received`,
+        details,
+      ),
+    () => mocks.transactions.markReceived(contributionId, details.receivedAt, details.note),
+  )
+
+/** Closes a pledge that will not be paid. */
+export const adminMarkContributionAsCancelled = (contributionId: string, reason: string) =>
+  admin(
+    () => request<{ status: 'cancelled' }>('POST', `/admin/transactions/${encodeURIComponent(contributionId)}/cancel`, { reason }),
+    () => mocks.transactions.cancel(contributionId, reason),
+  )
+
+// Notes and follow-ups
+
+export const fetchAdminNotes = (filter: NoteFilter) =>
+  admin(
+    () => request<AdminNote[]>('GET', `/admin/notes${toQuery({ filter })}`),
+    () => mocks.notes.list(filter),
+  )
+
+/** "Related to: select school or alumnus". */
+export const searchNoteSubjects = (query: string) =>
+  admin(
+    () => request<NoteSubject[]>('GET', `/admin/note-subjects${toQuery({ search: query })}`),
+    () => mocks.notes.subjects(query),
+  )
+
+export const createAdminNote = (note: NewAdminNote) =>
+  admin(
+    () => request<AdminNote>('POST', '/admin/notes', note),
+    () => mocks.notes.create(note),
+  )
+
+/** Moves a follow-up to Done. */
+export const markAdminNoteDone = (noteId: string) =>
+  admin(
+    () => request<AdminNote>('PATCH', `/admin/notes/${encodeURIComponent(noteId)}`, { isDone: true }),
+    () => mocks.notes.markDone(noteId),
+  )

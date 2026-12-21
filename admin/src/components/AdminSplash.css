@@ -1,0 +1,158 @@
+/* Admin loading screen: the alumni Splash layout (web/src/screens/Splash.css). */
+.as {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 20px 40px;
+  background: #fff;
+}
+
+.as__pattern {
+  top: 38px;
+  right: -24px;
+}
+
+.as__brand {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 120px;
+}
+
+.as__mark {
+  width: 175px;
+  height: 175px;
+  border-radius: 30px;
+  background: var(--af-blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.as__wordmark {
+  margin-top: 12px;
+  font-size: 48px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: #000;
+}
+
+.as__badge {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--af-tint);
+  color: var(--af-blue);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.as__tagline {
+  margin-top: 10px;
+  font-size: 14px;
+  color: #5b6573;
+  text-align: center;
+}
+
+/* A short bar sliding along a track. */
+.as__loader {
+  position: relative;
+  width: 120px;
+  height: 4px;
+  margin-top: 28px;
+  border-radius: 999px;
+  background: var(--af-tint);
+  overflow: hidden;
+}
+
+.as__loader span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  border-radius: inherit;
+  background: var(--af-blue);
+  animation: as-slide 1.1s ease-in-out infinite;
+}
+
+@keyframes as-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .as__loader span {
+    animation-duration: 2.4s;
+  }
+}
+
+.as__status {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #5b6573;
+}
+
+.as__credit {
+  position: relative;
+  margin-top: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.as__credit-logo {
+  width: 100px;
+  height: 73px;
+  object-fit: cover;
+}
+
+.as__credit-text {
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  color: transparent;
+  background-image: var(--credit-fill);
+  background-size: cover;
+  background-position: center;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+@media (min-width: 768px) {
+  .as {
+    padding-bottom: 55px;
+  }
+
+  .as__pattern {
+    --pattern-size: clamp(240px, 29vw, 433px);
+    --pattern-gap: 12px;
+    top: -77px;
+    right: 0;
+  }
+
+  .as__brand {
+    padding-top: 80px;
+  }
+
+  .as__credit-logo {
+    width: 127px;
+    height: 93px;
+  }
+
+  .as__credit-text {
+    font-size: 14px;
+    background-image: var(--credit-fill-desktop);
+  }
+}

@@ -3,6 +3,10 @@ import { Navigate, Outlet, useLocation } from 'react-router'
 import { fetchCurrentUser, logout } from '../api'
 import { useApi } from '../lib/useApi'
 import { paths } from '../paths'
+import { AdminSplash } from './AdminSplash'
+
+/** Keeps the loading screen up long enough not to flash. */
+const MIN_SPLASH_MS = 900
 
 /**
  * Wraps every admin screen: the signed-in user's role must be "admin".
@@ -13,12 +17,21 @@ import { paths } from '../paths'
  * - Signed in with another role (a school account): signed out of this app first.
  * - The check itself fails (network, server error): an error with a retry,
  *   so an outage does not look like being signed out.
+ *
+ * While it checks, the admin splash is the loading screen. This route stays
+ * mounted while moving between admin pages, so it shows only on opening.
  */
 export function RequireAdmin() {
   const location = useLocation()
   const { data: user, error, loading, retry } = useApi(() => fetchCurrentUser(), [])
   const wrongRole = !!user && user.role !== 'admin'
   const [signedOut, setSignedOut] = useState(false)
+  const [splashDone, setSplashDone] = useState(false)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSplashDone(true), MIN_SPLASH_MS)
+    return () => clearTimeout(timer)
+  }, [])
 
   useEffect(() => {
     if (!wrongRole) return
@@ -31,8 +44,8 @@ export function RequireAdmin() {
     }
   }, [wrongRole])
 
-  if (loading || (wrongRole && !signedOut)) {
-    return <p role="status" className="guard-note">Checking your sign-in…</p>
+  if (loading || !splashDone || (wrongRole && !signedOut)) {
+    return <AdminSplash />
   }
 
   const signedOutError = error?.status === 401 || error?.status === 403
