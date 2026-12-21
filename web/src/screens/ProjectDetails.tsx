@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import {
   fetchProjectBudgetItems,
@@ -8,12 +8,13 @@ import {
   type ApiError,
   type ProjectDetail,
   type ProjectMedia,
-  type ProjectSchool,
   type ProjectUpdate,
   type Supporter,
 } from '../api'
 import { paths } from '../paths'
 import { useApi } from '../lib/useApi'
+import { mediaOf, schoolOf } from '../lib/project'
+import { Markdown } from '../lib/markdown'
 import {
   clampPercent,
   daysUntil,
@@ -33,6 +34,7 @@ import share23 from '../assets/figma/share-23.svg'
 import share39 from '../assets/figma/share-39.svg'
 import badgeCheck from '../assets/figma/badge-check-19.svg'
 import playIcon from '../assets/figma/play.svg'
+import pauseIcon from '../assets/pause.svg'
 import clockIcon from '../assets/figma/clock-3.svg'
 import arrowRight from '../assets/figma/arrow-right.svg'
 import shieldCheck from '../assets/figma/shield-check.svg'
@@ -99,7 +101,7 @@ function ProjectPage({ slug }: { slug: string }) {
           </div>
           {p && (
             <Link className="pd-nav__share" to={paths.share(slug)} aria-label="Share project">
-              <img src={share39} width={39} height={39} alt="" />
+              <img src={share39} width={28} height={28} alt="" />
             </Link>
           )}
         </div>
@@ -145,14 +147,6 @@ function LoadError({ error, onRetry }: { error: ApiError; onRetry: () => void })
     </p>
   )
 }
-
-// Helpers for the reference's loosely described `school` and `media` fields.
-
-const schoolOf = (school: ProjectSchool | string): ProjectSchool =>
-  typeof school === 'string' ? { name: school } : school
-
-const mediaOf = (media: (ProjectMedia | string)[]): ProjectMedia[] =>
-  media.map((m) => (typeof m === 'string' ? { url: m, type: 'image' } : m))
 
 const isAnonymous = (s: Supporter) => s.displayName.trim().toLowerCase().startsWith('anonymous')
 
@@ -273,7 +267,7 @@ function ProjectBody({ project: p, slug }: { project: ProjectDetail; slug: strin
                     {b.item}
                     {b.quantity > 1 && <span className="pd-budget__qty"> × {b.quantity.toLocaleString('en')}</span>}
                   </span>
-                  <span className="pd-budget__cost">{naira(b.cost)}</span>
+                  <span className="pd-budget__cost">{naira(b.quantity * b.cost)}</span>
                 </div>
               ))}
               <div className="pd-budget__row pd-budget__total">
@@ -354,37 +348,114 @@ function ProjectBody({ project: p, slug }: { project: ProjectDetail; slug: strin
   )
 }
 
+const SLIDE_MS = 3000
+
+/**
+ * Main photo with thumbnails. The pill on the photo is a play/pause button:
+ * it plays the school's video when one was uploaded, otherwise it steps
+ * through the photos.
+ */
 function Gallery({ media, schoolName, caption }: { media: ProjectMedia[]; schoolName: string; caption: string }) {
   const photos = media.filter((m) => m.type === 'image' && m.url)
-  const video = media.find((m) => m.type === 'video')
+  const video = media.find((m) => m.type === 'video' && m.url)
   const [current, setCurrent] = useState(0)
-  if (photos.length === 0) return null
+  // 'video': the video replaces the main photo; 'slideshow': photos advance.
+  const [mode, setMode] = useState<'photos' | 'slideshow' | 'video'>('photos')
+  const [videoPlaying, setVideoPlaying] = useState(false)
+  const [videoSeconds, setVideoSeconds] = useState<number | null>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
 
-  const others = photos.map((m, i) => ({ m, i })).filter(({ i }) => i !== current).slice(0, 3)
-  const videoLabel = video
-    ? [video.caption ?? 'School film', video.durationSeconds ? duration(video.durationSeconds) : null]
-        .filter(Boolean)
-        .join(' · ')
-    : null
+  // The API stores no length for videos, so read it from the file.
+  const videoUrl = video?.url
+  useEffect(() => {
+    if (!videoUrl) return
+    const probe = document.createElement('video')
+    probe.preload = 'metadata'
+    probe.onloadedmetadata = () => {
+      if (Number.isFinite(probe.duration)) setVideoSeconds(probe.duration)
+    }
+    probe.src = videoUrl
+    return () => {
+      probe.onloadedmetadata = null
+      probe.removeAttribute('src')
+      probe.load()
+    }
+  }, [videoUrl])
+
+  useEffect(() => {
+    if (mode !== 'slideshow' || photos.length < 2) return
+    const timer = setInterval(() => setCurrent((i) => (i + 1) % photos.length), SLIDE_MS)
+    return () => clearInterval(timer)
+  }, [mode, photos.length])
+
+  if (photos.length === 0 && !video) return null
+
+  const showVideo = mode === 'video' && video
+  const playing = video ? showVideo && videoPlaying : mode === 'slideshow'
+  const canPlay = !!video || photos.length > 1
+
+  const togglePlay = () => {
+    if (video) {
+      if (mode !== 'video') setMode('video') // autoPlay starts it
+      else if (videoRef.current?.paused) void videoRef.current.play()
+      else videoRef.current?.pause()
+    } else {
+      setMode(mode === 'slideshow' ? 'photos' : 'slideshow')
+    }
+  }
+
+  const showPhoto = (i: number) => {
+    setCurrent(i)
+    setMode('photos')
+    setVideoPlaying(false)
+  }
+
+  const label = video
+    ? ['School film', videoSeconds ? duration(videoSeconds) : null].filter(Boolean).join(' · ')
+    : 'Slideshow'
+  const others = photos
+    .map((m, i) => ({ m, i }))
+    .filter(({ i }) => showVideo || i !== current)
+    .slice(0, 3)
 
   return (
-    <section className="pd-gallery" aria-label="Project photos">
+    <section className="pd-gallery" aria-label="Project photos and video">
       <div className="pd-gallery__main">
-        <img src={photos[current].url} alt={photos[current].caption ?? `${schoolName}, photo ${current + 1}`} />
-        <span className="pd-gallery__pill pd-gallery__count">
-          {current + 1} / {photos.length} photo{photos.length === 1 ? '' : 's'}
-        </span>
-        {videoLabel && (
-          <MaybeLink className="pd-gallery__pill pd-gallery__video" href={video?.url} newTab>
-            <img src={playIcon} width={13} height={13} alt="" />
-            {videoLabel}
-          </MaybeLink>
+        {showVideo ? (
+          <video
+            ref={videoRef}
+            src={video.url}
+            autoPlay
+            controls
+            playsInline
+            onPlay={() => setVideoPlaying(true)}
+            onPause={() => setVideoPlaying(false)}
+            onEnded={() => setVideoPlaying(false)}
+          />
+        ) : (
+          photos.length > 0 && <img src={photos[current].url} alt={`${schoolName}, photo ${current + 1}`} />
+        )}
+        {!showVideo && photos.length > 0 && (
+          <span className="pd-gallery__pill pd-gallery__count" aria-live={mode === 'slideshow' ? 'polite' : 'off'}>
+            {current + 1} / {photos.length} photo{photos.length === 1 ? '' : 's'}
+          </span>
+        )}
+        {canPlay && (
+          <button
+            type="button"
+            className="pd-gallery__pill pd-gallery__play"
+            onClick={togglePlay}
+            aria-label={`${playing ? 'Pause' : 'Play'} ${video ? 'school film' : 'slideshow'}`}
+          >
+            <img src={playing ? pauseIcon : playIcon} width={13} height={13} alt="" />
+            {label}
+          </button>
         )}
       </div>
       {others.length > 0 && (
         <div className="pd-gallery__thumbs">
           {others.map(({ m, i }) => (
-            <button key={i} type="button" className="pd-gallery__thumb" onClick={() => setCurrent(i)} aria-label={`Show photo ${i + 1}`}>
+            <button key={i} type="button" className="pd-gallery__thumb" onClick={() => showPhoto(i)} aria-label={`Show photo ${i + 1}`}>
               <img src={m.url} alt="" />
             </button>
           ))}
@@ -490,15 +561,11 @@ function TabButton({ id, current, onSelect, children }: { id: Tab; current: Tab;
 }
 
 function Overview({ project: p }: { project: ProjectDetail }) {
-  const paragraphs = p.story.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean)
   return (
     <div className="pd-overview">
       <h2 className="pd-section__title">{p.storyTitle ?? 'About this project'}</h2>
-      {paragraphs.map((text, i) => (
-        <p key={i} className="pd-overview__text">
-          {text}
-        </p>
-      ))}
+      {/* The school's pitch, which may use bold, italic, lists and links. */}
+      <Markdown text={p.story} className="pd-overview__text" />
       {p.impact && p.impact.length > 0 && (
         <div className="pd-impact">
           {p.impact.map((m) => (
@@ -523,7 +590,7 @@ function UpdateCard({ update: u }: { update: ProjectUpdate }) {
       </div>
       <h3 className="pd-update__title">{u.title}</h3>
       <p className="pd-update__note">{u.note}</p>
-      {photo && <img className="pd-update__photo" src={photo.url} alt={photo.caption ?? ''} />}
+      {photo && <img className="pd-update__photo" src={photo.url} alt="" />}
       {u.authorName && <p className="pd-update__by">Posted by {u.authorName}</p>}
     </article>
   )

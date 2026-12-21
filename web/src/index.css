@@ -81,3 +81,45 @@ a {
     display: none !important;
   }
 }
+
+/* Read by screen readers, not shown. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A Markdown pitch (lib/markdown.tsx): paragraphs, lists and links. */
+.md > * + * {
+  margin-top: 16px;
+}
+
+.md ul,
+.md ol {
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.md ul {
+  list-style: disc;
+}
+
+.md ol {
+  list-style: decimal;
+}
+
+.md strong {
+  font-weight: 700;
+  color: var(--af-ink);
+}
+
+.md a {
+  color: var(--af-blue);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}

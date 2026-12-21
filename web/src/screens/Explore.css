@@ -1,0 +1,66 @@
+/* Explore all projects: Figma "iPhone 16 & 17 Pro - 81" and
+   "MacBook Pro 14" - 2". Most styles come from components/Discovery.css. */
+
+/* Fixed, so it stays put while the page scrolls: just under the ~145px
+   mobile header, past the right edge of the 480px column. */
+.explore__pattern {
+  position: fixed;
+  top: 160px;
+  right: max(-40px, calc((100vw - 480px) / 2 - 40px));
+}
+
+.explore > :not(.explore__pattern) {
+  position: relative;
+}
+
+.explore__back {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--af-blue);
+  text-decoration: none;
+}
+
+.explore__back:hover {
+  text-decoration: underline;
+}
+
+.explore .featured {
+  scroll-margin-top: 150px;
+}
+
+.explore__more {
+  align-self: center;
+  height: 49px;
+  padding: 0 28px;
+  border: 1px solid var(--af-line);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--af-ink);
+  cursor: pointer;
+}
+
+.explore__more:hover {
+  background: #f6fafd;
+}
+
+.explore__clear {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--af-blue);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (min-width: 768px) {
+  .explore .featured {
+    scroll-margin-top: 24px;
+  }
+}
