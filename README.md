@@ -23,6 +23,13 @@ screens work before the backend exists. List a feature in
 real API at `VITE_API_BASE_URL`. Sign-in stays off until `.env.local` holds
 the real `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 
+## Differences from the API document
+
+[docs/api-document-changes.md](docs/api-document-changes.md) lists everything
+the screens need that the API reference doesn't yet cover (new parameters,
+extra fields, open questions), split into done, in progress and still to
+build. Add to it whenever a screen needs something the document lacks.
+
 ## Rules
 
 - Screens call only the functions in `src/api/index.ts`; they never read
