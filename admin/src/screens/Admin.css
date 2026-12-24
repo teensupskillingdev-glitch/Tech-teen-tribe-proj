@@ -158,6 +158,83 @@
   outline-offset: 2px;
 }
 
+/* Two-step sign in (TwoStepSignIn) */
+
+.al-steps {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--af-ink);
+}
+
+.al-qr-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.al-qr {
+  width: 180px;
+  height: 180px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #fff;
+  box-sizing: content-box;
+}
+
+.al-secret {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.al-secret-key {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fff;
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  word-break: break-all;
+  user-select: all;
+}
+
+.al-code {
+  font-size: 22px;
+  letter-spacing: 0.4em;
+  text-align: center;
+}
+
+.al-hint {
+  font-size: 13px;
+  color: #4b6178;
+}
+
+.al-link {
+  align-self: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--af-blue);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.al-link:focus-visible {
+  outline: 2px solid var(--af-blue);
+  border-radius: 6px;
+}
+
 /* Overview (iPhone 33, MacBook 22) */
 
 .ov-head {

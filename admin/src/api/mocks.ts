@@ -11,6 +11,8 @@ import type {
   BudgetItem,
   ContributionStatus,
   CurrentUser,
+  MfaEnrollment,
+  MfaStep,
   ModerationListItem,
   NewAdminNote,
   NoteFilter,
@@ -464,10 +466,49 @@ export const auth = {
       return fail('Wrong login details', 401)
     }
     localStorage.setItem(SESSION_KEY, '1')
+    localStorage.removeItem(MFA_PASSED_KEY)
     return ok({ user: ADMIN })
   },
   logout() {
     localStorage.removeItem(SESSION_KEY)
+    localStorage.removeItem(MFA_PASSED_KEY)
+  },
+}
+
+// Two-step sign-in. The first sign-in sets up a (pretend) authenticator app;
+// after that every sign-in asks for a code. The mock code is always 123456.
+// Clear "af-admin-mock-mfa-app" to see the setup screen again.
+export const MOCK_MFA_CODE = '123456'
+const MFA_APP_KEY = 'af-admin-mock-mfa-app'
+const MFA_PASSED_KEY = 'af-admin-mock-mfa-passed'
+const MOCK_FACTOR_ID = 'mock-totp'
+const MOCK_SECRET = 'JBSWY3DPEHPK3PXPMOCK2FA0'
+
+const mockQr = `data:image/svg+xml;utf8,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><rect width="180" height="180" fill="#fff"/><rect x="12" y="12" width="156" height="156" fill="none" stroke="#1d2939" stroke-width="4" stroke-dasharray="10 8"/><text x="90" y="82" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#1d2939">Mock QR code</text><text x="90" y="106" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#4b6178">Code: ${MOCK_MFA_CODE}</text></svg>`,
+)}`
+
+export const mfa = {
+  step: (): ApiResult<MfaStep> => {
+    if (!signedIn()) return fail('Sign in required', 401)
+    if (localStorage.getItem(MFA_PASSED_KEY) === '1') return ok({ kind: 'done' })
+    return localStorage.getItem(MFA_APP_KEY) === 'verified'
+      ? ok({ kind: 'verify', factorId: MOCK_FACTOR_ID })
+      : ok({ kind: 'enroll' })
+  },
+  enroll: (): ApiResult<MfaEnrollment> => {
+    if (!signedIn()) return fail<MfaEnrollment>('Sign in required', 401)
+    localStorage.setItem(MFA_APP_KEY, 'unverified')
+    return ok({ factorId: MOCK_FACTOR_ID, qrCode: mockQr, secret: MOCK_SECRET })
+  },
+  verify: (factorId: string, code: string): ApiResult<null> => {
+    if (!signedIn()) return fail('Sign in required', 401)
+    if (factorId !== MOCK_FACTOR_ID || code !== MOCK_MFA_CODE) {
+      return fail("That code didn't work. Check the app and try again.", 401)
+    }
+    localStorage.setItem(MFA_APP_KEY, 'verified')
+    localStorage.setItem(MFA_PASSED_KEY, '1')
+    return ok(null)
   },
 }
 

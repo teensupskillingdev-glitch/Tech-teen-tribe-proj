@@ -5,7 +5,7 @@ The frontend follows *Alumni Fund API reference and integration guide
 things that document doesn't cover, or doesn't spell out. This file lists
 each one, so they can be added to the API document and to the Express API.
 
-Last updated: 20 December 2026.
+Last updated: 24 December 2026.
 
 **How to read each entry**
 
@@ -78,6 +78,7 @@ so all of this already works in the app against mocks.
 | 47 | Transaction detail and its actions | GET `/admin/transactions/:contributionId` and its POSTs | Built, not committed | Needs API work (decided) |
 | 48 | Notes and follow-ups | `/admin/notes`, GET `/admin/note-subjects` | Built, not committed | Needs API work (decided) |
 | 49 | Settings, Help and Terms | GET `/me`, `logout` | Built, not committed | Frontend only |
+| 50 | Admin two-step sign in (authenticator app) | Supabase MFA, every `/admin/*` route | Built, not committed | Needs API work |
 
 ## Past: built and committed
 
@@ -1144,6 +1145,34 @@ doesn't pass all seven.
   text is written. The version under them comes from `admin/package.json`.
 - On desktop the tab bar stays at the bottom, as in the MacBook frames.
   Desktop pages show "‹ Back" where mobile pages show "Go back".
+
+### 50. Admin two-step sign in (Needs API work)
+
+Not in the design or the document; added on 24 December 2026 for security.
+
+- After the password, every admin enters a 6-digit code from an
+  authenticator app (Google Authenticator, Microsoft Authenticator, Authy).
+  On their first sign-in they set the app up from a QR code, with the key
+  shown as text for apps that can't scan.
+- It uses supabase-js MFA only (`mfa.enroll`, `mfa.challengeAndVerify`,
+  `mfa.listFactors`, `mfa.getAuthenticatorAssuranceLevel`); no Express
+  route is called for it. A passed code lifts the session from `aal1` to
+  `aal2`.
+- Someone who signed in with the password but not the code is sent back to
+  the code screen; the admin screens don't open.
+
+**Ask:**
+
+1. Turn on TOTP (authenticator app) MFA in Supabase: Authentication →
+   Multi-Factor.
+2. **Refuse every `/admin/*` request whose token isn't `aal2`** (the JWT's
+   `aal` claim), with 403. The screens only guide the admin; without this
+   check, the password alone still opens the admin API.
+3. Keep accepting `aal1` tokens on GET `/me`: sign-in calls it to check the
+   role before asking for the code.
+4. Decide who resets an admin who loses their phone: removing their factor
+   in the Supabase dashboard (Authentication → Users) lets them set it up
+   again.
 
 ## Future: screens still to build
 

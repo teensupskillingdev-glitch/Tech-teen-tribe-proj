@@ -11,6 +11,24 @@ export type CurrentUser = {
   schoolId: string | null
 }
 
+// Two-step sign-in (fetchMfaStep, startMfaEnrollment)
+
+export type MfaStep =
+  /** this session has passed the second step */
+  | { kind: 'done' }
+  /** the admin has an authenticator app set up: ask for its code */
+  | { kind: 'verify'; factorId: string }
+  /** no authenticator app yet: set one up first */
+  | { kind: 'enroll' }
+
+export type MfaEnrollment = {
+  factorId: string
+  /** an SVG data URL of the QR code to scan */
+  qrCode: string
+  /** the same key as text, for apps that can't scan */
+  secret: string
+}
+
 // Admin overview
 
 /** GET /admin/stats */

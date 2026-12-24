@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
-import { fetchCurrentUser, logout } from '../api'
+import { fetchAdminAccess, logout } from '../api'
 import { useApi } from '../lib/useApi'
 import { paths } from '../paths'
 import { AdminSplash } from './AdminSplash'
@@ -14,6 +14,8 @@ const MIN_SPLASH_MS = 900
  * on the Express server.
  *
  * - Not signed in: sent to /login, remembering the page they wanted.
+ * - Signed in with the password but not the authenticator code: sent to
+ *   /login too, which opens straight on the second step.
  * - Signed in with another role (a school account): signed out of this app first.
  * - The check itself fails (network, server error): an error with a retry,
  *   so an outage does not look like being signed out.
@@ -23,8 +25,10 @@ const MIN_SPLASH_MS = 900
  */
 export function RequireAdmin() {
   const location = useLocation()
-  const { data: user, error, loading, retry } = useApi(() => fetchCurrentUser(), [])
+  const { data: access, error, loading, retry } = useApi(() => fetchAdminAccess(), [])
+  const user = access?.user
   const wrongRole = !!user && user.role !== 'admin'
+  const needsSecondStep = !!access && !wrongRole && access.mfa.kind !== 'done'
   const [signedOut, setSignedOut] = useState(false)
   const [splashDone, setSplashDone] = useState(false)
 
@@ -58,7 +62,7 @@ export function RequireAdmin() {
     )
   }
 
-  if (!user || wrongRole) {
+  if (!user || wrongRole || needsSecondStep) {
     return <Navigate to={paths.login} replace state={{ from: location.pathname }} />
   }
 

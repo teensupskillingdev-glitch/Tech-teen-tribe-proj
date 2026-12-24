@@ -11,6 +11,8 @@ import type {
   AdminOverviewStats,
   ContributionStatus,
   CurrentUser,
+  MfaEnrollment,
+  MfaStep,
   ModerationListItem,
   NewAdminNote,
   NoteFilter,
@@ -29,13 +31,15 @@ import type {
 
 export type * from './types'
 export type { ApiError, ApiResult } from './client'
-export { PAGE_SIZE } from './mocks'
+export { PAGE_SIZE, MOCK_MFA_CODE } from './mocks'
 
 type Feature = 'auth' | 'admin'
 
 const useMocks = import.meta.env.VITE_USE_MOCKS === 'true'
 const live = (import.meta.env.VITE_LIVE_FEATURES ?? '').split(',').map((f: string) => f.trim())
 const isLive = (feature: Feature) => !useMocks || live.includes(feature)
+/** Sign-in runs on mocks: the two-step screen shows the test code. */
+export const isMockAuth = !isLive('auth')
 const mock = <T>(fn: () => ApiResult<T>) => mocks.delayed(fn())
 const admin = <T>(liveCall: () => Promise<ApiResult<T>>, mockCall: () => ApiResult<T>) =>
   isLive('admin') ? liveCall() : mock(mockCall)
@@ -92,6 +96,75 @@ export async function loginAdmin(
 
   markSession(keepSignedIn)
   return { data: { user }, error: null }
+}
+
+// Two-step sign-in (Supabase MFA, authenticator app)
+//
+// Every admin needs a second step after the password: an authenticator app
+// code, which lifts the session from aal1 to aal2. The screens only guide the
+// admin through it; the real lock is the Express server refusing /admin
+// requests whose token isn't aal2. GET /me must still accept an aal1 token,
+// because sign-in calls it to check the role before the code is asked for.
+
+const notConfigured = { message: 'Sign-in is not set up yet: add the Supabase keys to .env.local' }
+const wrongCode = { message: "That code didn't work. Check the app and try again.", status: 401 }
+
+/** Which second step this session still needs, if any. */
+export async function fetchMfaStep(): Promise<ApiResult<MfaStep>> {
+  if (!isLive('auth')) return mock(mocks.mfa.step)
+  if (!supabase) return { data: null, error: notConfigured }
+
+  const level = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+  if (level.error) return { data: null, error: { message: level.error.message, cause: level.error } }
+  if (level.data.currentLevel === 'aal2') return { data: { kind: 'done' }, error: null }
+
+  const factors = await supabase.auth.mfa.listFactors()
+  if (factors.error) return { data: null, error: { message: factors.error.message, cause: factors.error } }
+  const app = factors.data.totp[0]
+  return { data: app ? { kind: 'verify', factorId: app.id } : { kind: 'enroll' }, error: null }
+}
+
+/** "Set up your authenticator app": a new QR code to scan. */
+export async function startMfaEnrollment(): Promise<ApiResult<MfaEnrollment>> {
+  if (!isLive('auth')) return mock(mocks.mfa.enroll)
+  if (!supabase) return { data: null, error: notConfigured }
+
+  // A setup started earlier and never finished blocks a new one: remove it.
+  const factors = await supabase.auth.mfa.listFactors()
+  if (factors.error) return { data: null, error: { message: factors.error.message, cause: factors.error } }
+  for (const f of factors.data.all) {
+    if (f.factor_type === 'totp' && f.status === 'unverified') {
+      await supabase.auth.mfa.unenroll({ factorId: f.id })
+    }
+  }
+
+  const { data, error } = await supabase.auth.mfa.enroll({
+    factorType: 'totp',
+    friendlyName: 'Authenticator app',
+    issuer: 'Alumnifund Admin',
+  })
+  if (error) return { data: null, error: { message: error.message, cause: error } }
+  return { data: { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret }, error: null }
+}
+
+/** Checks a 6-digit code; on success the session becomes aal2. */
+export async function verifyMfaCode(factorId: string, code: string): Promise<ApiResult<null>> {
+  if (!isLive('auth')) return mock(() => mocks.mfa.verify(factorId, code))
+  if (!supabase) return { data: null, error: notConfigured }
+
+  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code })
+  if (error) return { data: null, error: { ...wrongCode, cause: error } }
+  return { data: null, error: null }
+}
+
+/** For the route guard and sign-in: who is signed in, and their second step. */
+export async function fetchAdminAccess(): Promise<ApiResult<{ user: CurrentUser; mfa: MfaStep }>> {
+  const me = await fetchCurrentUser()
+  if (me.error) return me
+  if (me.data.role !== 'admin') return { data: { user: me.data, mfa: { kind: 'done' } }, error: null }
+  const mfa = await fetchMfaStep()
+  if (mfa.error) return mfa
+  return { data: { user: me.data, mfa: mfa.data }, error: null }
 }
 
 function markSession(keepSignedIn: boolean) {

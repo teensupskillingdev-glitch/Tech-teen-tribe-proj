@@ -1,21 +1,29 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
-import { fetchCurrentUser, loginAdmin } from '../api'
+import { fetchAdminAccess, fetchMfaStep, loginAdmin, logout, type MfaStep } from '../api'
 import { useApi } from '../lib/useApi'
 import { paths } from '../paths'
 import eye from '../assets/eye.svg'
+import { TwoStepSignIn } from './TwoStepSignIn'
 import './Admin.css'
 
 /**
  * "Admin sign in" (iPhone 42, Desktop splash). loginAdmin signs in with
  * Supabase Auth, checks the role is admin and honours "Keep me signed in".
+ * Then the second step (TwoStepSignIn): the authenticator app code, or
+ * setting one up on the first sign-in. An admin who left halfway (signed in
+ * with the password only) comes back straight to the second step.
  */
 export function Login() {
   const navigate = useNavigate()
   const location = useLocation()
   const from = (location.state as { from?: string } | null)?.from
   const afterSignIn = from && from !== paths.login ? from : paths.overview
-  const me = useApi(() => fetchCurrentUser(), [])
+  const me = useApi(() => fetchAdminAccess(), [])
+  // The second step to show after the password, if any
+  const [mfa, setMfa] = useState<Exclude<MfaStep, { kind: 'done' }> | null>(null)
+  // "Use a different account" was pressed: don't resume a half-finished sign-in
+  const [cancelled, setCancelled] = useState(false)
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -33,16 +41,50 @@ export function Login() {
     setError('')
     setBusy(true)
     const res = await loginAdmin(email.trim(), password, keep)
-    setBusy(false)
     if (res.error) {
+      setBusy(false)
       setError(res.error.message)
       return
     }
-    navigate(afterSignIn, { replace: true })
+    const step = await fetchMfaStep()
+    setBusy(false)
+    if (step.error) {
+      setError(step.error.message)
+      return
+    }
+    if (step.data.kind === 'done') {
+      navigate(afterSignIn, { replace: true })
+      return
+    }
+    setPassword('')
+    setCancelled(false)
+    setMfa(step.data)
   }
 
-  // Already signed in as an admin: straight to the screens.
-  if (me.data?.role === 'admin' && !busy) return <Navigate to={afterSignIn} replace />
+  const cancelSecondStep = async () => {
+    setMfa(null)
+    setCancelled(true)
+    await logout()
+  }
+
+  const access = me.data
+  const isAdmin = access?.user.role === 'admin'
+
+  // Already signed in as an admin, both steps done: straight to the screens.
+  if (isAdmin && access.mfa.kind === 'done' && !busy && !mfa && !cancelled) {
+    return <Navigate to={afterSignIn} replace />
+  }
+
+  const secondStep = mfa ?? (isAdmin && access.mfa.kind !== 'done' && !cancelled ? access.mfa : null)
+  if (secondStep) {
+    return (
+      <TwoStepSignIn
+        step={secondStep}
+        onDone={() => navigate(afterSignIn, { replace: true })}
+        onCancel={cancelSecondStep}
+      />
+    )
+  }
 
   return (
     <div className="al-page">
