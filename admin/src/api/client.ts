@@ -1,4 +1,4 @@
-// Fetch wrapper for the Express API (/api/v1). Adds the signed-in user's
+// Fetch wrapper for the Express API (routes at its root, e.g. /public/stats). Adds the signed-in user's
 // Supabase token to every request and resolves to { data, error }, the same
 // shape supabase-js uses, so screens handle errors one way.
 //
