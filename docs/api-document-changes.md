@@ -79,7 +79,8 @@ so all of this already works in the app against mocks.
 | 48 | Notes and follow-ups | `/admin/notes`, GET `/admin/note-subjects` | Built, not committed | Needs API work (decided) |
 | 49 | Settings, Help and Terms | GET `/me`, `logout` | Built, not committed | Frontend only |
 | 50 | Admin two-step sign in (authenticator app) | Supabase MFA, every `/admin/*` route | Built, not committed | Needs API work |
-| 51 | Admins add and rename project categories | GET, POST `/admin/categories`, PATCH `/admin/categories/:categoryId` (new) | Built, not committed | Needs adding to the document |
+| 51 | Admins add and rename project categories | GET, POST `/admin/categories`, PATCH `/admin/categories/:categoryId` (new) | Committed | Needs adding to the document |
+| 52 | The Express API now returns the agreed formats | most routes | Committed | Done in the API |
 
 ## Past: built and committed
 
@@ -1192,6 +1193,23 @@ routes are written in the Express API, with checks in `npm run test:routes`.
 - A new name shows on every project already in the category. Links that
   filter by the old name (`/projects?category=Old`) stop matching.
 - There is no delete: every project needs a category.
+
+### 52. The Express API now returns the agreed formats (done in the API)
+
+On 29 December 2026 every reply was compared with what the screens expect,
+and the API was changed where they differed. `npm run test:routes` in the
+backend checks each one. What the document should say beyond the items above:
+
+- GET `/public/projects/:projectId` and `/slug/:slug` add `amountRemaining`:
+  the target less money received **and** money pledged. "Cover the
+  remaining" shows it. `fetchContributionSummary` uses the same figure.
+- PUT `/admin/projects/:projectId/review` accepts some of the seven checks;
+  any left out count as not ticked. Approving still needs all seven.
+- POST `/schools/me/documents` takes one `docType` for all files, or one per
+  file in the same order.
+- A project draft needs a title, a category and a target amount, because the
+  database requires them. Create Project now asks for all three on "Save
+  draft"; before, it asked only for a title.
 
 ## Future: screens still to build
 

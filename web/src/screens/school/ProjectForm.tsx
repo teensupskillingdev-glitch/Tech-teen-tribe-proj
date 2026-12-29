@@ -117,14 +117,15 @@ function ProjectForm({ existing }: { existing: MyProject | null }) {
   const lineTotal = (r: BudgetRow) => (Number(r.quantity) || 0) * (parseNaira(r.cost) || 0)
   const budgetTotal = lines.reduce((s, r) => s + lineTotal(r), 0)
 
-  // Saving a draft needs only a title; submitting needs everything the admin reviews.
+  // A draft needs a title, category and target (the database requires them);
+  // submitting needs everything the admin reviews.
   const errorsFor = (which: 'draft' | 'submit' | null) => {
     const e: Record<string, string> = {}
     if (!which) return e
     if (!title.trim()) e.title = 'Enter a project title.'
-    if (which === 'submit' && !categoryId) e.category = 'Choose a category.'
+    if (!categoryId) e.category = 'Choose a category.'
     if (target.trim() && !(targetAmount > 0)) e.target = 'Enter the amount in naira, e.g. 8500000.'
-    else if (which === 'submit' && !target.trim()) e.target = 'Enter the target amount.'
+    else if (!target.trim()) e.target = 'Enter the target amount.'
     if (date && date < today()) e.date = 'Pick a date in the future.'
     else if (which === 'submit' && !date) e.date = 'Choose a target completion date.'
     if (which === 'submit' && !pitch.trim()) e.pitch = 'Describe the project.'

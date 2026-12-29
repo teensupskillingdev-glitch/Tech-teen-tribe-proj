@@ -164,7 +164,9 @@ function funding(p: ProjectDetail) {
   const percent = p.targetAmount > 0 ? Math.round((p.totalRaised / p.targetAmount) * 100) : 0
   const daysLeft = daysUntil(p.endDate)
   const open = remaining > 0 && daysLeft > 0
-  return { remaining, percent, daysLeft, open }
+  // Other givers' open pledges count here, so this can be less than `remaining`.
+  const canPledge = p.amountRemaining ?? remaining
+  return { remaining, canPledge, percent, daysLeft, open }
 }
 
 type Tab = 'overview' | 'updates' | 'supporters'
@@ -467,7 +469,7 @@ function Gallery({ media, schoolName, caption }: { media: ProjectMedia[]; school
 }
 
 function FundingCard({ project: p, slug, verified }: { project: ProjectDetail; slug: string; verified: boolean }) {
-  const { remaining, percent, daysLeft, open } = funding(p)
+  const { remaining, canPledge, percent, daysLeft, open } = funding(p)
   const status = remaining === 0
     ? 'Fully funded'
     : daysLeft === 0
@@ -501,12 +503,14 @@ function FundingCard({ project: p, slug, verified }: { project: ProjectDetail; s
             Fund Partial Amount
             <img src={arrowRight} width={18} height={18} alt="" />
           </Link>
-          <div className="pd-funding__whole">
-            <Link className="pd-btn pd-btn--white" to={paths.contribute(slug, remaining)}>
-              Fund Entire Project
-            </Link>
-            <p className="pd-funding__note">Cover the remaining {naira(remaining)}</p>
-          </div>
+          {canPledge > 0 && (
+            <div className="pd-funding__whole">
+              <Link className="pd-btn pd-btn--white" to={paths.contribute(slug, canPledge)}>
+                Fund Entire Project
+              </Link>
+              <p className="pd-funding__note">Cover the remaining {naira(canPledge)}</p>
+            </div>
+          )}
         </>
       ) : (
         <p className="pd-funding__closed only-desktop">{status}. Pledges are closed.</p>
@@ -586,7 +590,7 @@ function UpdateCard({ update: u }: { update: ProjectUpdate }) {
     <article className="pd-update">
       <div className="pd-update__meta">
         <span>{[shortDate(u.publishedAt), u.authorRole].filter(Boolean).join(' · ').toUpperCase()}</span>
-        <span className="pd-update__status">{u.status.toUpperCase()}</span>
+        <span className="pd-update__status">{u.status.replaceAll('_', ' ').toUpperCase()}</span>
       </div>
       <h3 className="pd-update__title">{u.title}</h3>
       <p className="pd-update__note">{u.note}</p>

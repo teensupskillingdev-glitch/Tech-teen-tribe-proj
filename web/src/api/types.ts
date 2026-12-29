@@ -110,6 +110,8 @@ export type ProjectDetail = {
   targetAmount: number
   totalRaised: number
   donorCount: number
+  /** What can still be pledged: the target less money received and pledged. Not in the reference. */
+  amountRemaining?: number
   /** ISO date the campaign closes. */
   endDate: string
   status: string
