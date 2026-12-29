@@ -35,7 +35,8 @@ export async function request<T>(
     if (!res.ok) {
       return {
         data: null,
-        error: json.error ?? { message: res.statusText, status: res.status },
+        // The body has only a message; the guards and 404 pages need the status.
+        error: { message: res.statusText || 'Something went wrong', ...json.error, status: res.status },
       }
     }
     return { data: (json.data ?? json) as T, error: null }
