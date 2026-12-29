@@ -13,6 +13,7 @@ export const paths = {
   notes: '/notes',
   newNote: '/notes/new',
   settings: '/settings',
+  categories: '/settings/categories',
   help: '/settings/help',
   terms: '/settings/terms',
 } as const

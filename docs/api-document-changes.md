@@ -5,7 +5,7 @@ The frontend follows *Alumni Fund API reference and integration guide
 things that document doesn't cover, or doesn't spell out. This file lists
 each one, so they can be added to the API document and to the Express API.
 
-Last updated: 24 December 2026.
+Last updated: 29 December 2026.
 
 **How to read each entry**
 
@@ -79,6 +79,7 @@ so all of this already works in the app against mocks.
 | 48 | Notes and follow-ups | `/admin/notes`, GET `/admin/note-subjects` | Built, not committed | Needs API work (decided) |
 | 49 | Settings, Help and Terms | GET `/me`, `logout` | Built, not committed | Frontend only |
 | 50 | Admin two-step sign in (authenticator app) | Supabase MFA, every `/admin/*` route | Built, not committed | Needs API work |
+| 51 | Admins add and rename project categories | GET, POST `/admin/categories`, PATCH `/admin/categories/:categoryId` (new) | Built, not committed | Needs adding to the document |
 
 ## Past: built and committed
 
@@ -1173,6 +1174,24 @@ Not in the design or the document; added on 24 December 2026 for security.
 4. Decide who resets an admin who loses their phone: removing their factor
    in the Supabase dashboard (Authentication → Users) lets them set it up
    again.
+
+### 51. Project categories (needs adding to the document)
+
+Not in the design or the document; added on 29 December 2026. Admins open
+Settings → Project categories to add a category or change its name. The
+routes are written in the Express API, with checks in `npm run test:routes`.
+
+| Method and path | Body | Returns |
+|---|---|---|
+| GET `/admin/categories` | none | `[{ id, name, projectCount }]`, by name |
+| POST `/admin/categories` | `{ name }` | 201 with the new category |
+| PATCH `/admin/categories/:categoryId` | `{ name }` | the renamed category |
+
+- `name` is required and at most 40 characters. A name already in use,
+  whatever its case, gets 409.
+- A new name shows on every project already in the category. Links that
+  filter by the old name (`/projects?category=Old`) stop matching.
+- There is no delete: every project needs a category.
 
 ## Future: screens still to build
 

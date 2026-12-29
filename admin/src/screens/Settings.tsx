@@ -6,7 +6,7 @@ import { initials } from '../lib/format'
 import { paths } from '../paths'
 import './Admin.css'
 
-/** "Settings" (iPhone 62, MacBook 37): who is signed in, support links, sign out. */
+/** "Settings" (iPhone 62, MacBook 37): who is signed in, project categories, support links, sign out. */
 export function Settings() {
   const user = useOutletContext<CurrentUser>()
   const navigate = useNavigate()
@@ -31,6 +31,15 @@ export function Settings() {
           <span className="ad-badge ad-badge--green">Signed in as Admin</span>
         </div>
       </section>
+
+      <h2 className="ad-section-title">Platform</h2>
+      <ul className="ad-card st-links">
+        <li>
+          <Link to={paths.categories}>
+            Project categories <span aria-hidden="true">›</span>
+          </Link>
+        </li>
+      </ul>
 
       <h2 className="ad-section-title">Support</h2>
       <ul className="ad-card st-links">

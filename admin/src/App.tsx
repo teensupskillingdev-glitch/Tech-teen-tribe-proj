@@ -11,6 +11,7 @@ import { ReviewProject } from './screens/ReviewProject'
 import { Transactions } from './screens/Transactions'
 import { Notes } from './screens/Notes'
 import { NewNote } from './screens/NewNote'
+import { Categories } from './screens/Categories'
 import { Settings, SupportPage } from './screens/Settings'
 
 function App() {
@@ -30,6 +31,7 @@ function App() {
         <Route path={paths.notes} element={<Notes />} />
         <Route path={paths.newNote} element={<NewNote />} />
         <Route path={paths.settings} element={<Settings />} />
+        <Route path={paths.categories} element={<Categories />} />
         <Route path={paths.help} element={<SupportPage kind="help" />} />
         <Route path={paths.terms} element={<SupportPage kind="terms" />} />
         <Route path="*" element={<NotFound />} />

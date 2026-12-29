@@ -209,6 +209,11 @@ export type TransactionDetail = {
   date?: string
 }
 
+// Project categories
+
+/** GET /admin/categories; also what adding and renaming return */
+export type AdminCategory = { id: string; name: string; projectCount: number }
+
 // Notes and follow-ups
 
 export type NoteKind = 'follow_up' | 'satisfaction' | 'call' | 'email' | 'site_visit'

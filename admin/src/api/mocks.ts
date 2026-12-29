@@ -1,11 +1,12 @@
 // Admin mock data, shaped like the real responses in the API reference.
 // It lives in localStorage so decisions (approve, mark received, notes)
-// survive a reload. Clear "af-admin-mock-store-v4" to start over.
+// survive a reload. Clear "af-admin-mock-store-v5" to start over.
 //
 // Sign in with admin@alumnifund.example / password123.
 import type { ApiResult } from './client'
 import type {
   AdminAttentionItems,
+  AdminCategory,
   AdminNote,
   AdminOverviewStats,
   BudgetItem,
@@ -41,7 +42,7 @@ export const MOCK_EMAIL = 'admin@alumnifund.example'
 export const MOCK_PASSWORD = 'password123'
 const ADMIN: CurrentUser = { id: 'admin-1', email: MOCK_EMAIL, username: 'Admin', role: 'admin', schoolId: null }
 const SESSION_KEY = 'af-admin-mock-session'
-const STORE_KEY = 'af-admin-mock-store-v4'
+const STORE_KEY = 'af-admin-mock-store-v5'
 export const PAGE_SIZE = 10
 
 const DAY = 86_400_000
@@ -68,6 +69,7 @@ type Store = {
   projects: MockProject[]
   contributions: MockContribution[]
   notes: MockNote[]
+  categories: { id: string; name: string }[]
   /** projects approved in this browser, for the "this month" figures */
   approvedProjects: number
 }
@@ -236,7 +238,7 @@ function seedProjects(): MockProject[] {
       'p-library',
       'Library Renovation',
       makoko,
-      'Library / Labs',
+      'Library/Labs',
       1,
       'Our library has had **no new books since 2015** and the roof leaks onto the shelves. We will:\n\n1. Fix the roof\n2. Add shelves\n3. Buy 600 books\n\nSo every class gets *a weekly reading period*. See the [book list](https://example.com/book-list).',
       [
@@ -250,7 +252,7 @@ function seedProjects(): MockProject[] {
       'p-science-lab',
       'Science Lab Equipment',
       unity,
-      'Library / Labs',
+      'Library/Labs',
       2,
       'Our SS2 students learn chemistry from the textbook only. Basic lab equipment and safe storage will let them run the practicals the WAEC syllabus expects.',
       [
@@ -279,7 +281,7 @@ function seedProjects(): MockProject[] {
       'p-computer-lab',
       'Computer Lab',
       makoko,
-      'Library / Labs',
+      'Library/Labs',
       5,
       'Our 600 pupils share eight old computers. A new lab with twenty machines, a stable power supply and a trained teacher will let every class learn digital skills each week.',
       [
@@ -421,6 +423,13 @@ function seed(): Store {
     projects: seedProjects(),
     contributions: seedContributions(),
     notes: seedNotes(),
+    categories: [
+      { id: 'infrastructure', name: 'Infrastructure' },
+      { id: 'technology', name: 'Technology' },
+      { id: 'scholarships', name: 'Scholarships' },
+      { id: 'sports', name: 'Sports' },
+      { id: 'library-labs', name: 'Library/Labs' },
+    ],
     approvedProjects: 0,
   }
 }
@@ -836,3 +845,44 @@ export const notes = {
     }),
 }
 
+// ---------------------------------------------------------------------------
+// Project categories
+
+const withCount = (c: { id: string; name: string }): AdminCategory => ({
+  ...c,
+  projectCount: store().projects.filter((p) => p.project.category === c.name).length,
+})
+const tidy = (name: string) => name.trim().replace(/\s+/g, ' ')
+const nameProblem = (name: string, exceptId?: string): ApiResult<AdminCategory> | null => {
+  if (!name) return fail('Category name is required')
+  if (name.length > 40) return fail('Category name must be 40 characters or fewer')
+  const taken = store().categories.some((c) => c.id !== exceptId && c.name.toLowerCase() === name.toLowerCase())
+  return taken ? fail('There is already a category with that name', 409) : null
+}
+
+export const categories = {
+  list: () =>
+    guard<AdminCategory[]>(() => ok([...store().categories].sort((a, b) => a.name.localeCompare(b.name)).map(withCount))),
+  create: (input: string) =>
+    guard<AdminCategory>(() => {
+      const name = tidy(input)
+      const problem = nameProblem(name)
+      if (problem) return problem
+      const category = { id: `c${Date.now()}`, name }
+      store().categories.push(category)
+      save()
+      return ok(withCount(category))
+    }),
+  rename: (id: string, input: string) =>
+    guard<AdminCategory>(() => {
+      const name = tidy(input)
+      const problem = nameProblem(name, id)
+      if (problem) return problem
+      const category = store().categories.find((c) => c.id === id)
+      if (!category) return fail('Category not found', 404)
+      for (const p of store().projects) if (p.project.category === category.name) p.project.category = name
+      category.name = name
+      save()
+      return ok(withCount(category))
+    }),
+}

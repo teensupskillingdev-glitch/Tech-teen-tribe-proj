@@ -1324,6 +1324,54 @@
   outline-offset: 2px;
 }
 
+/* Project categories */
+
+.ct-add,
+.ct-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ct-list {
+  margin: 0;
+  padding: 0 12px;
+  list-style: none;
+}
+
+.ct-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.ct-row + .ct-row {
+  border-top: 1px solid var(--af-line);
+}
+
+.ct-row__name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--af-ink);
+  overflow-wrap: anywhere;
+}
+
+.ct-row > .ad-link {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.ct-edit {
+  flex: 1;
+}
+
+.ct-edit__actions {
+  display: flex;
+  gap: 8px;
+}
+
 .st-version {
   margin-top: auto;
   padding-top: 40px;

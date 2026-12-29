@@ -7,6 +7,7 @@ import { request, toQuery, type ApiResult } from './client'
 import * as mocks from './mocks'
 import type {
   AdminAttentionItems,
+  AdminCategory,
   AdminNote,
   AdminOverviewStats,
   ContributionStatus,
@@ -354,6 +355,24 @@ export const adminMarkContributionAsCancelled = (contributionId: string, reason:
   admin(
     () => request<{ status: 'cancelled' }>('POST', `/admin/transactions/${encodeURIComponent(contributionId)}/cancel`, { reason }),
     () => mocks.transactions.cancel(contributionId, reason),
+  )
+
+// Project categories
+
+export const fetchAdminCategories = () =>
+  admin(() => request<AdminCategory[]>('GET', '/admin/categories'), mocks.categories.list)
+
+export const createCategory = (name: string) =>
+  admin(
+    () => request<AdminCategory>('POST', '/admin/categories', { name }),
+    () => mocks.categories.create(name),
+  )
+
+/** The new name shows on every project already in the category. */
+export const renameCategory = (categoryId: string, name: string) =>
+  admin(
+    () => request<AdminCategory>('PATCH', `/admin/categories/${encodeURIComponent(categoryId)}`, { name }),
+    () => mocks.categories.rename(categoryId, name),
   )
 
 // Notes and follow-ups
