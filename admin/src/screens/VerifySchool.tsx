@@ -177,6 +177,20 @@ function ReadOnly({ label, value }: { label: string; value: string }) {
 function DocumentCard({ doc, onToggle, disabled }: { doc: SchoolDocument; onToggle: () => void; disabled: boolean }) {
   const [error, setError] = useState('')
   const id = `doc-${doc.id}`
+  // Browsers show PDFs but not Word files, which would leave an empty tab.
+  const viewable = fileKind(doc.fileName) === 'PDF'
+  const action = viewable ? 'Open' : 'Download'
+
+  const downloadDoc = async () => {
+    setError('')
+    const r = await fetchSchoolDocumentUrl(doc.id)
+    if (r.error) return setError(r.error.message)
+    const link = document.createElement('a')
+    link.download = doc.fileName
+    // Supabase sends the file as a download, under this name, when asked to.
+    link.href = r.data.url.startsWith('http') ? `${r.data.url}&download=${encodeURIComponent(doc.fileName)}` : r.data.url
+    link.click()
+  }
 
   const openDoc = async () => {
     setError('')
@@ -208,8 +222,8 @@ function DocumentCard({ doc, onToggle, disabled }: { doc: SchoolDocument; onTogg
             {fileKind(doc.fileName)} · {fileSize(doc.size)}
           </span>
         </span>
-        <button type="button" className="vs-doc__open" onClick={openDoc} aria-label={`Open ${docTypeLabel[doc.docType]}`}>
-          Open
+        <button type="button" className="vs-doc__open" onClick={viewable ? openDoc : downloadDoc} aria-label={`${action} ${docTypeLabel[doc.docType]}`}>
+          {action}
         </button>
       </div>
       <label className="vs-doc__valid" htmlFor={id}>
