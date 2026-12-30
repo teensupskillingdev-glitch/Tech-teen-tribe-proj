@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Link, useNavigate, useOutletContext } from 'react-router'
 import { logout, type CurrentUser } from '../api'
-import { AdminSubPage, AdminTabPage } from '../components/AdminLayout'
+import { AdminTabPage } from '../components/AdminLayout'
 import { initials } from '../lib/format'
 import { paths } from '../paths'
 import './Admin.css'
 
-/** "Settings" (iPhone 62, MacBook 37): who is signed in, project categories, support links, sign out. */
+/** "Settings" (iPhone 62, MacBook 37): who is signed in, project categories, the Help and Terms pages, sign out. */
 export function Settings() {
   const user = useOutletContext<CurrentUser>()
   const navigate = useNavigate()
@@ -61,33 +61,5 @@ export function Settings() {
 
       <p className="st-version">Alumnifund v{__APP_VERSION__}</p>
     </AdminTabPage>
-  )
-}
-
-/** "Help and FAQs" and "Terms and privacy": the content is not written yet. */
-export function SupportPage({ kind }: { kind: 'help' | 'terms' }) {
-  const help = kind === 'help'
-  return (
-    <AdminSubPage title={help ? 'Help and FAQs' : 'Terms and privacy'} subtitle="Alumnifund · Admin" backTo={paths.settings}>
-      <div className="ad-card st-support">
-        {help ? (
-          <>
-            <h2 className="ad-section-title">Help and FAQs</h2>
-            <p>
-              The admin handbook is still being written. For now, ask in the team channel, or email the platform team about anything
-              you can't do from these screens.
-            </p>
-          </>
-        ) : (
-          <>
-            <h2 className="ad-section-title">Terms and privacy</h2>
-            <p>
-              The terms and privacy policy are still being written. Until they are published, treat everything in this app as
-              confidential: notes are internal, and an anonymous giver's details are only for support.
-            </p>
-          </>
-        )}
-      </div>
-    </AdminSubPage>
   )
 }

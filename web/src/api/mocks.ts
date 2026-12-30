@@ -22,6 +22,8 @@ import type {
   Supporter,
   ProjectCard,
   ProjectCategory,
+  SitePage,
+  SitePageSlug,
   ProjectSearchFilters,
   ProjectSearchResult,
   RecentDonation,
@@ -59,6 +61,22 @@ const urgentProjectList: UrgentProject[] = [
 
 export const urgentProjects = (limit: number) =>
   [...urgentProjectList].sort((a, b) => a.daysLeft - b.daysLeft).slice(0, limit)
+
+export const sitePages: Record<SitePageSlug, SitePage> = {
+  help: {
+    slug: 'help',
+    sections: [
+      { title: 'Do I pay on this site?', body: 'No. You pledge here, then the school contacts you about payment.' },
+      { title: 'Can I give without showing my name?', body: 'Yes. Choose **anonymous** when you pledge.' },
+    ],
+    updatedAt: '2026-12-30T09:00:00Z',
+  },
+  terms: {
+    slug: 'terms',
+    sections: [{ title: 'What we keep', body: 'When you pledge we keep:\n\n- your name\n- your email address' }],
+    updatedAt: '2026-12-30T09:00:00Z',
+  },
+}
 
 export const categories: ProjectCategory[] = [
   { id: 'infrastructure', name: 'Infrastructure' },

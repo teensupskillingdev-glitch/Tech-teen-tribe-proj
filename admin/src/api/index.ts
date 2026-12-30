@@ -22,6 +22,9 @@ import type {
   ProjectStatus,
   ReviewChecks,
   SchoolChangeRequest,
+  SitePage,
+  SitePageSection,
+  SitePageSlug,
   SchoolDocument,
   SchoolForVerification,
   SchoolListItem,
@@ -373,6 +376,19 @@ export const renameCategory = (categoryId: string, name: string) =>
   admin(
     () => request<AdminCategory>('PATCH', `/admin/categories/${encodeURIComponent(categoryId)}`, { name }),
     () => mocks.categories.rename(categoryId, name),
+  )
+
+// Help and Terms pages
+
+/** The same public route the site reads. */
+export const fetchSitePage = (slug: SitePageSlug) =>
+  admin(() => request<SitePage>('GET', `/public/pages/${slug}`), () => mocks.sitePages.get(slug))
+
+/** Replaces the whole page; visitors see it at once. */
+export const saveSitePage = (slug: SitePageSlug, sections: SitePageSection[]) =>
+  admin(
+    () => request<SitePage>('PUT', `/admin/pages/${slug}`, { sections }),
+    () => mocks.sitePages.save(slug, sections),
   )
 
 // Notes and follow-ups

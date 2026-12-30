@@ -23,6 +23,9 @@ import type {
   ProjectStatus,
   ReviewChecks,
   SchoolChangeRequest,
+  SitePage,
+  SitePageSection,
+  SitePageSlug,
   SchoolDocType,
   SchoolDocument,
   SchoolForVerification,
@@ -42,7 +45,7 @@ export const MOCK_EMAIL = 'admin@alumnifund.example'
 export const MOCK_PASSWORD = 'password123'
 const ADMIN: CurrentUser = { id: 'admin-1', email: MOCK_EMAIL, username: 'Admin', role: 'admin', schoolId: null }
 const SESSION_KEY = 'af-admin-mock-session'
-const STORE_KEY = 'af-admin-mock-store-v5'
+const STORE_KEY = 'af-admin-mock-store-v6'
 export const PAGE_SIZE = 10
 
 const DAY = 86_400_000
@@ -70,6 +73,7 @@ type Store = {
   contributions: MockContribution[]
   notes: MockNote[]
   categories: { id: string; name: string }[]
+  pages: Record<SitePageSlug, SitePage>
   /** projects approved in this browser, for the "this month" figures */
   approvedProjects: number
 }
@@ -430,6 +434,14 @@ function seed(): Store {
       { id: 'sports', name: 'Sports' },
       { id: 'library-labs', name: 'Library/Labs' },
     ],
+    pages: {
+      help: {
+        slug: 'help',
+        sections: [{ title: 'Do I pay on this site?', body: 'No. You pledge here, then the school contacts you about payment.' }],
+        updatedAt: daysAgo(3),
+      },
+      terms: { slug: 'terms', sections: [], updatedAt: null },
+    },
     approvedProjects: 0,
   }
 }
@@ -858,6 +870,17 @@ const nameProblem = (name: string, exceptId?: string): ApiResult<AdminCategory> 
   if (name.length > 40) return fail('Category name must be 40 characters or fewer')
   const taken = store().categories.some((c) => c.id !== exceptId && c.name.toLowerCase() === name.toLowerCase())
   return taken ? fail('There is already a category with that name', 409) : null
+}
+
+export const sitePages = {
+  get: (slug: SitePageSlug) => guard<SitePage>(() => ok(store().pages[slug])),
+  save: (slug: SitePageSlug, sections: SitePageSection[]) =>
+    guard<SitePage>(() => {
+      const tidied = sections.map((s) => ({ title: tidy(s.title), body: s.body.trim() }))
+      store().pages[slug] = { slug, sections: tidied, updatedAt: new Date().toISOString() }
+      save()
+      return ok(store().pages[slug])
+    }),
 }
 
 export const categories = {

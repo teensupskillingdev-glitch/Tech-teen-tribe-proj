@@ -1380,12 +1380,66 @@
   text-align: center;
 }
 
-.st-support {
+/* Help and Terms editor */
+
+.sp-form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 16px;
+}
+
+.sp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sp-section {
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sp-body {
+  min-height: 130px;
+}
+
+.sp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.sp-top .ad-link,
+.sp-actions .ad-link {
+  min-height: 44px;
+}
+
+.sp-actions .ad-link:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.sp-remove {
+  margin-left: auto;
+}
+
+.sp-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.sp-preview h2 {
+  margin-bottom: 6px;
+  font-size: 16px;
+  font-weight: 700;
 }
 
 /* Wider screens (MacBook frames) */

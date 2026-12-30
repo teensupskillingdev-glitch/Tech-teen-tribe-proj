@@ -49,4 +49,5 @@ export const paths = {
   trust: '/trust-and-safety',
   about: '/about',
   help: '/help',
+  terms: '/terms',
 } as const

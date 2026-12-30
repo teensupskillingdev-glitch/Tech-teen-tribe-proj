@@ -21,6 +21,8 @@ import type {
   ProjectUpdate,
   Supporter,
   ProjectCategory,
+  SitePage,
+  SitePageSlug,
   ProjectSearchFilters,
   ProjectSearchResult,
   RecentDonation,
@@ -124,6 +126,10 @@ export const fetchProjectCategories = () =>
   isLive('public')
     ? request<ProjectCategory[]>('GET', '/public/categories')
     : mock(mocks.categories)
+
+/** Help and Terms, written in the admin app. */
+export const fetchSitePage = (slug: SitePageSlug) =>
+  isLive('public') ? request<SitePage>('GET', `/public/pages/${slug}`) : mock(mocks.sitePages[slug])
 
 // Project details (public)
 

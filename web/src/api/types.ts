@@ -66,6 +66,14 @@ export type RecentDonation = {
 
 export type ProjectCategory = { id: string; name: string }
 
+// Help and Terms pages
+
+export type SitePageSlug = 'help' | 'terms'
+export type SitePageSection = { title: string; body: string }
+
+/** GET /public/pages/:slug; `body` is Markdown, `updatedAt` is null until first saved */
+export type SitePage = { slug: SitePageSlug; sections: SitePageSection[]; updatedAt: string | null }
+
 // Project details (fetchProjectById / fetchProjectBySlug)
 
 /** From uploadProjectMedia: schools can upload photos and videos. */

@@ -75,9 +75,18 @@ export function AdminSubPage({
   title,
   subtitle,
   backTo,
+  confirmLeave,
   children,
-}: HeaderProps & { backTo: string; children: ReactNode }) {
-  const goBack = useGoBack(backTo)
+}: HeaderProps & {
+  backTo: string
+  /** Asked before Back leaves, e.g. while there are unsaved changes. */
+  confirmLeave?: string
+  children: ReactNode
+}) {
+  const leave = useGoBack(backTo)
+  const goBack = () => {
+    if (!confirmLeave || window.confirm(confirmLeave)) leave()
+  }
   return (
     <div className="ad-page">
       <Header title={title} subtitle={subtitle} onBack={goBack} />

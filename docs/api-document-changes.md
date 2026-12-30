@@ -81,6 +81,7 @@ so all of this already works in the app against mocks.
 | 50 | Admin two-step sign in (authenticator app) | Supabase MFA, every `/admin/*` route | Built, not committed | Needs API work |
 | 51 | Admins add and rename project categories | GET, POST `/admin/categories`, PATCH `/admin/categories/:categoryId` (new) | Committed | Needs adding to the document |
 | 52 | The Express API now returns the agreed formats | most routes | Committed | Done in the API |
+| 53 | Admins write the Help and Terms pages | GET `/public/pages/:slug`, PUT `/admin/pages/:slug` (new) | Committed | Needs adding to the document |
 
 ## Past: built and committed
 
@@ -1143,8 +1144,7 @@ doesn't pass all seven.
 - The profile shows the username's initials, the email and "Signed in as
   Admin", all from `fetchCurrentUser`. "Sign out" calls `logout` and opens
   Sign in.
-- "Help and FAQs" and "Terms and privacy" open placeholder pages until the
-  text is written. The version under them comes from `admin/package.json`.
+- "Help and FAQs" and "Terms and privacy" open editors (item 53). The version under them comes from `admin/package.json`.
 - On desktop the tab bar stays at the bottom, as in the MacBook frames.
   Desktop pages show "‹ Back" where mobile pages show "Go back".
 
@@ -1211,6 +1211,23 @@ backend checks each one. What the document should say beyond the items above:
   database requires them. Create Project now asks for all three on "Save
   draft"; before, it asked only for a title.
 
+### 53. Help and Terms pages (needs adding to the document)
+
+Not in the design or the document; added on 30 December 2026. Admins write
+both pages from Settings; everyone reads them at `/help` and `/terms` on the
+public site. `:slug` is `help` or `terms`; anything else gets 404.
+
+| Method and path | Body | Returns |
+|---|---|---|
+| GET `/public/pages/:slug` | none | `{ slug, sections: [{ title, body }], updatedAt }` |
+| PUT `/admin/pages/:slug` | `{ sections: [{ title, body }] }` | the saved page |
+
+- Saving replaces the whole page and is public at once. The audit log keeps
+  the text it replaced.
+- `body` is Markdown, like the pitch. At most 60 sections, 150 characters in
+  a title and 5,000 in a body; both are required.
+- An unwritten page has no sections and a null `updatedAt`.
+
 ## Future: screens still to build
 
 These screens exist in the app only as placeholders (Contribute, both Share
@@ -1221,7 +1238,7 @@ missing will be added to this file.
 
 | Screen | Address | API functions it will use | Known so far |
 |---|---|---|---|
-| Trust & safety, About, Help | `/trust-and-safety`, `/about`, `/help` | None expected | Nothing yet |
+| Trust & safety, About | `/trust-and-safety`, `/about` | None expected | Nothing yet |
 
 ## Questions for the backend team
 

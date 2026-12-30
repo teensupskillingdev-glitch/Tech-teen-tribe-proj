@@ -214,6 +214,14 @@ export type TransactionDetail = {
 /** GET /admin/categories; also what adding and renaming return */
 export type AdminCategory = { id: string; name: string; projectCount: number }
 
+// Help and Terms pages
+
+export type SitePageSlug = 'help' | 'terms'
+export type SitePageSection = { title: string; body: string }
+
+/** GET /public/pages/:slug; `body` is Markdown, `updatedAt` is null until first saved */
+export type SitePage = { slug: SitePageSlug; sections: SitePageSection[]; updatedAt: string | null }
+
 // Notes and follow-ups
 
 export type NoteKind = 'follow_up' | 'satisfaction' | 'call' | 'email' | 'site_visit'

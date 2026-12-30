@@ -1,0 +1,46 @@
+/* Help and Terms */
+
+.site-page {
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding-top: 12px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--af-muted);
+  overflow-wrap: anywhere;
+}
+
+.site-page h2 {
+  margin-bottom: 8px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--af-ink);
+}
+
+.site-page__faq {
+  border-bottom: 1px solid #d3e8f7;
+  padding-bottom: 14px;
+}
+
+.site-page__faq + .site-page__faq {
+  margin-top: -14px;
+}
+
+.site-page__faq summary {
+  padding: 10px 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--af-ink);
+  cursor: pointer;
+}
+
+.site-page__faq summary:focus-visible {
+  outline: 2px solid var(--af-blue);
+  outline-offset: 2px;
+}
+
+.site-page__date {
+  font-size: 13px;
+}

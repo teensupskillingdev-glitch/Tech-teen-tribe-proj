@@ -12,7 +12,8 @@ import { Transactions } from './screens/Transactions'
 import { Notes } from './screens/Notes'
 import { NewNote } from './screens/NewNote'
 import { Categories } from './screens/Categories'
-import { Settings, SupportPage } from './screens/Settings'
+import { Settings } from './screens/Settings'
+import { SitePageEditor } from './screens/SitePageEditor'
 
 function App() {
   return (
@@ -32,8 +33,8 @@ function App() {
         <Route path={paths.newNote} element={<NewNote />} />
         <Route path={paths.settings} element={<Settings />} />
         <Route path={paths.categories} element={<Categories />} />
-        <Route path={paths.help} element={<SupportPage kind="help" />} />
-        <Route path={paths.terms} element={<SupportPage kind="terms" />} />
+        <Route path={paths.help} element={<SitePageEditor key="help" slug="help" />} />
+        <Route path={paths.terms} element={<SitePageEditor key="terms" slug="terms" />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

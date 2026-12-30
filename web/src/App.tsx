@@ -12,6 +12,7 @@ import { NotFound, Placeholder } from './screens/Placeholder'
 import { Contribute } from './screens/Contribute'
 import { ContributionConfirmed } from './screens/ContributionConfirmed'
 import { ShareReceipt } from './screens/ShareReceipt'
+import { SitePage } from './screens/SitePage'
 import { ShareProject } from './screens/ShareProject'
 import { SchoolArea } from './components/SchoolLayout'
 import { SchoolLogin } from './screens/school/SchoolLogin'
@@ -74,7 +75,8 @@ function App() {
         {/* Footer pages */}
         <Route path={paths.trust} element={<Placeholder title="Trust & safety" />} />
         <Route path={paths.about} element={<Placeholder title="About Alumnifund" />} />
-        <Route path={paths.help} element={<Placeholder title="Help" />} />
+        <Route path={paths.help} element={<SitePage slug="help" />} />
+        <Route path={paths.terms} element={<SitePage slug="terms" />} />
 
         <Route path="*" element={<NotFound />} />
       </Routes>

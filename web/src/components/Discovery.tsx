@@ -209,8 +209,10 @@ export function SiteFooter() {
         <p className="home-footer__tagline">A stronger school. A brighter tomorrow.</p>
         <Link to={paths.trust}>Trust &amp; safety</Link>
         <Link to={paths.about}>About Alumnifund</Link>
-        <Link to={paths.help}>Help</Link>
-        <p className="home-footer__legal">© 2026 Alumnifund · Privacy · Terms</p>
+        <Link to={paths.help}>Help and FAQs</Link>
+        <p className="home-footer__legal">
+          © 2026 Alumnifund · <Link to={paths.terms}>Terms and privacy</Link>
+        </p>
       </footer>
     </>
   )
