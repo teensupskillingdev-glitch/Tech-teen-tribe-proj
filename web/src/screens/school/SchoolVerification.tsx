@@ -57,6 +57,8 @@ export function SchoolVerification() {
   const [documents, setDocuments] = useState<PickedDocument[]>([])
   const [uploadState, setUploadState] = useState<'idle' | 'busy' | 'done'>('idle')
   const [uploadError, setUploadError] = useState('')
+  /** The status on screen when the last upload finished. */
+  const [uploadedAt, setUploadedAt] = useState<typeof status.data>(null)
   const [attempted, setAttempted] = useState(false)
   // Registration's upload failed: all three documents are needed again. Sent
   // back for changes: only the ones the admin asked for.
@@ -94,6 +96,7 @@ export function SchoolVerification() {
       return
     }
     setUploadState('done')
+    setUploadedAt(status.data)
     setDocuments([])
     setAttempted(false)
     // New documents put a school sent back for changes back to pending.
@@ -121,6 +124,8 @@ export function SchoolVerification() {
 
   if (status.data.status === 'approved') return null
   const text = copy[status.data.status]
+  // If the admin asks again while this page is open, the upload box returns.
+  const uploaded = uploadState === 'done' && (status.data === uploadedAt || status.data.status !== 'changes_requested')
   const needsDocuments = documentsFailed || status.data.status === 'changes_requested'
 
   return (
@@ -174,7 +179,7 @@ export function SchoolVerification() {
           </p>
         </section>
 
-        {needsDocuments && uploadState !== 'done' && (
+        {needsDocuments && !uploaded && (
           <section className="sv-docs">
             {documentsFailed && status.data.status === 'pending' && (
               <p className="sc-alert" role="alert">
@@ -197,7 +202,7 @@ export function SchoolVerification() {
             </button>
           </section>
         )}
-        {uploadState === 'done' && (
+        {uploaded && (
           <p className="sc-success" role="status">
             Documents uploaded. Your school is back in the admin’s queue for review.
           </p>

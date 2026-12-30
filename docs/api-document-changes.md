@@ -704,7 +704,8 @@ hidden, cancelled or sent back for review.
 **Ask:** have POST `/schools/me/documents` set `schools.status` back to
 `pending` when the school's status is `changes_requested`, so it returns to
 the admin's verification queue, without touching the school's projects or
-contributions. Should the API also email the school when its status
+contributions. A new file replaces the school's earlier one of the same
+`docType` (done in the API on 30 December 2026). Should the API also email the school when its status
 changes?
 
 ### 27. Dashboard cards and badges (Frontend only)
